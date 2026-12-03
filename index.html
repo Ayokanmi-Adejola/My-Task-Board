@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="resources/favicon.ico" type="image/x-icon" sizes="96x96" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>My Task Board</title>
+    <style>
+      :root {
+        font-family: "Poppins", sans-serif;
+        color: #030616;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        --ink: #030616;
+        --muted: #394150;
+        --in-progress: #f5d565;
+        --in-progress-strong: #e9a23b;
+        --completed: #a1e5ab;
+        --completed-strong: #32d657;
+        --wont-do: #f7d4d4;
+        --wont-do-strong: #dd524c;
+        --todo: #e3e8ef;
+        --add: #f5e8d5;
+        --surface: #f8fafc;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background: #fff;
+      }
+
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+      }
+
+      button {
+        color: inherit;
+      }
+
+      .board {
+        width: min(552px, calc(100vw - 40px));
+        margin: 48px max(20px, calc((100vw - 552px) / 2)) 64px;
+      }
+
+      .board-header {
+        margin-bottom: 28px;
+      }
+
+      .title-line {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .board-logo {
+        display: block;
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+      }
+
+      .board-title {
+        min-width: 0;
+        margin: 0;
+        font-size: 40px;
+        font-weight: 500;
+        line-height: 1.2;
+        letter-spacing: -1.6px;
+      }
+
+      .edit-board-title {
+        display: grid;
+        flex: 0 0 24px;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        place-items: center;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .edit-board-title img {
+        width: 20px;
+        height: 20px;
+      }
+
+      .board-subtitle {
+        margin: 26px 0 0;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 20px;
+      }
+
+      .board-list {
+        display: grid;
+        gap: 20px;
+      }
+
+      .status-section {
+        overflow: hidden;
+        border-radius: 16px;
+      }
+
+      .status-section[data-status="progress"] {
+        background: var(--in-progress);
+      }
+
+      .status-section[data-status="completed"] {
+        background: var(--completed);
+      }
+
+      .status-section[data-status="wont-do"] {
+        background: var(--wont-do);
+      }
+
+      .status-heading {
+        display: flex;
+        width: 100%;
+        min-height: 76px;
+        align-items: center;
+        gap: 20px;
+        padding: 16px;
+        border: 0;
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .emoji-tile {
+        display: grid;
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--surface);
+        font-size: 18px;
+        line-height: 1;
+      }
+
+      .status-title {
+        flex: 1;
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 26px;
+      }
+
+      .status-mark {
+        display: grid;
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border-radius: 12px;
+      }
+
+      [data-status="progress"] .status-mark {
+        background: var(--in-progress-strong);
+      }
+
+      [data-status="completed"] .status-mark {
+        background: var(--completed-strong);
+      }
+
+      [data-status="wont-do"] .status-mark {
+        background: var(--wont-do-strong);
+      }
+
+      .status-mark img {
+        display: block;
+        width: 20px;
+        height: 20px;
+      }
+
+      .section-tasks {
+        display: grid;
+        gap: 10px;
+        padding: 0 16px 16px 80px;
+      }
+
+      .section-tasks[hidden] {
+        display: none;
+      }
+
+      .empty-state {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .task-card {
+        position: relative;
+        display: flex;
+        min-height: 83px;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 16px 16px 19px;
+        border-radius: 16px;
+        background: var(--todo);
+      }
+
+      .task-card .emoji-tile {
+        flex-basis: 44px;
+      }
+
+      .task-content {
+        min-width: 0;
+        flex: 1;
+        padding-top: 1px;
+        cursor: pointer;
+      }
+
+      .task-card:hover .task-content,
+      .task-card:focus-within .task-content {
+        padding-right: 120px;
+      }
+
+      .task-name {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 26px;
+        overflow-wrap: anywhere;
+      }
+
+      .task-description {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 20px;
+        overflow-wrap: anywhere;
+      }
+
+      .task-actions {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 140ms ease;
+      }
+
+      .task-card:hover .task-actions,
+      .task-card:focus-within .task-actions {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .icon-button {
+        display: grid;
+        width: 32px;
+        height: 32px;
+        padding: 4px;
+        place-items: center;
+        border: 0;
+        border-radius: 8px;
+        background: rgb(255 255 255 / 65%);
+        cursor: pointer;
+      }
+
+      .icon-button img {
+        width: 20px;
+        height: 20px;
+      }
+
+      .task-status {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background-color: rgb(255 255 255 / 65%);
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      .add-task {
+        display: flex;
+        width: 100%;
+        min-height: 80px;
+        align-items: center;
+        gap: 20px;
+        padding: 16px;
+        border: 0;
+        border-radius: 16px;
+        background: var(--add);
+        text-align: left;
+        cursor: pointer;
+        transition: filter 140ms ease;
+      }
+
+      .add-task:hover {
+        filter: brightness(0.97);
+      }
+
+      .add-icon {
+        display: grid;
+        flex: 0 0 48px;
+        width: 48px;
+        height: 48px;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--in-progress-strong);
+      }
+
+      .add-icon img {
+        width: 24px;
+        height: 24px;
+      }
+
+      .add-label {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 20px;
+      }
+
+      dialog {
+        width: min(440px, calc(100% - 32px));
+        padding: 24px;
+        border: 0;
+        border-radius: 18px;
+        color: var(--ink);
+        box-shadow: 0 20px 70px rgb(3 6 22 / 20%);
+      }
+
+      dialog::backdrop {
+        background: rgb(3 6 22 / 38%);
+        backdrop-filter: blur(2px);
+      }
+
+      .dialog-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 0 0 20px;
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      .dialog-close {
+        display: grid;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        place-items: center;
+        border: 0;
+        border-radius: 8px;
+        background: var(--todo);
+        cursor: pointer;
+      }
+
+      .dialog-form {
+        display: grid;
+        gap: 14px;
+      }
+
+      .field-label {
+        display: grid;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .field-label input,
+      .field-label textarea,
+      .field-label select {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #fff;
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 400;
+      }
+
+      .field-label textarea {
+        min-height: 88px;
+        resize: vertical;
+      }
+
+      .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 4px;
+      }
+
+      .form-actions button {
+        min-height: 42px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .cancel-button {
+        background: var(--todo);
+      }
+
+      .save-button {
+        background: var(--in-progress-strong);
+      }
+
+      @media (max-width: 600px) {
+        .board {
+          margin-top: 48px;
+        }
+
+        .board-header {
+          margin-bottom: 30.5px;
+        }
+
+        .title-line {
+          gap: 12px;
+        }
+
+        .board-title {
+          font-size: clamp(29px, 9.2vw, 40px);
+          letter-spacing: -1.4px;
+          white-space: nowrap;
+        }
+
+        .board-subtitle {
+          margin-top: 26px;
+        }
+
+        .board-list {
+          gap: 20px;
+        }
+
+        .status-heading {
+          gap: 20px;
+          padding: 16px;
+        }
+
+        .task-card {
+          gap: 16px;
+        }
+
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="board" aria-label="Task board">
+      <header class="board-header">
+        <div class="title-line">
+          <img class="board-logo" src="resources/Logo.svg" alt="" />
+          <h1 class="board-title" id="board-title">My Task Board</h1>
+          <button class="edit-board-title" id="edit-board-title" type="button" aria-label="Edit board title">
+            <img src="resources/Edit_duotone.svg" alt="" />
+          </button>
+        </div>
+        <p class="board-subtitle">Tasks to keep organised</p>
+      </header>
+
+      <div class="board-list" id="board-list">
+        <section class="status-section" data-status="progress">
+          <button class="status-heading" type="button" aria-expanded="false">
+            <span class="emoji-tile" aria-hidden="true">⏰</span>
+            <span class="status-title">Task in Progress</span>
+            <span class="status-mark" aria-hidden="true">
+              <img src="resources/Time_atack_duotone.svg" alt="" />
+            </span>
+          </button>
+          <div class="section-tasks" hidden></div>
+        </section>
+
+        <section class="status-section" data-status="completed">
+          <button class="status-heading" type="button" aria-expanded="false">
+            <span class="emoji-tile" aria-hidden="true">🏋️</span>
+            <span class="status-title">Task Completed</span>
+            <span class="status-mark" aria-hidden="true">
+              <img src="resources/Done_round_duotone.svg" alt="" />
+            </span>
+          </button>
+          <div class="section-tasks" hidden></div>
+        </section>
+
+        <section class="status-section" data-status="wont-do">
+          <button class="status-heading" type="button" aria-expanded="false">
+            <span class="emoji-tile" aria-hidden="true">☕</span>
+            <span class="status-title">Task Won’t Do</span>
+            <span class="status-mark" aria-hidden="true">
+              <img src="resources/close_ring_duotone.svg" alt="" />
+            </span>
+          </button>
+          <div class="section-tasks" hidden></div>
+        </section>
+
+        <section class="todo-section" id="todo-section" aria-label="Tasks to do"></section>
+
+        <button class="add-task" id="add-task" type="button">
+          <span class="add-icon" aria-hidden="true">
+            <img src="resources/Add_round_duotone.svg" alt="" />
+          </span>
+          <span class="add-label">Add new task</span>
+        </button>
+      </div>
+    </main>
+
+    <dialog id="task-dialog">
+      <form class="dialog-form" id="task-form">
+        <h2 class="dialog-heading">
+          <span id="dialog-title">Add new task</span>
+          <button class="dialog-close" id="close-dialog" type="button" aria-label="Close dialog">×</button>
+        </h2>
+        <label class="field-label">
+          Task title
+          <input id="task-title-input" name="title" maxlength="100" required />
+        </label>
+        <label class="field-label">
+          Description
+          <textarea id="task-description-input" name="description" maxlength="300"></textarea>
+        </label>
+        <label class="field-label">
+          Status
+          <select id="task-status-input" name="status">
+            <option value="todo">Task To Do</option>
+            <option value="progress">Task in Progress</option>
+            <option value="completed">Task Completed</option>
+            <option value="wont-do">Task Won’t Do</option>
+          </select>
+        </label>
+        <div class="form-actions">
+          <button class="cancel-button" id="delete-task" type="button" hidden>Delete task</button>
+          <button class="cancel-button" id="cancel-dialog" type="button">Cancel</button>
+          <button class="save-button" type="submit">Save task</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      const statusDetails = {
+        progress: { label: "Task in Progress", emoji: "⏰" },
+        completed: { label: "Task Completed", emoji: "🏋️" },
+        "wont-do": { label: "Task Won’t Do", emoji: "☕" },
+        todo: { label: "Task To Do", emoji: "📚" },
+      };
+
+      let tasks = [
+        {
+          id: 1,
+          title: "Task To Do",
+          description: "Work on a Challenge on devChallenges.io, learn TypeScript.",
+          status: "todo",
+        },
+      ];
+      let nextTaskId = 2;
+      let editingTaskId = null;
+
+      const boardList = document.querySelector("#board-list");
+      const taskDialog = document.querySelector("#task-dialog");
+      const taskForm = document.querySelector("#task-form");
+      const titleInput = document.querySelector("#task-title-input");
+      const descriptionInput = document.querySelector("#task-description-input");
+      const statusInput = document.querySelector("#task-status-input");
+
+      function escapeHtml(value) {
+        return value.replace(/[&<>"']/g, (character) => {
+          const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          };
+          return entities[character];
+        });
+      }
+
+      function taskMarkup(task) {
+        const status = statusDetails[task.status];
+        return `
+          <article class="task-card" data-task-id="${task.id}">
+            <span class="emoji-tile" aria-hidden="true">${status.emoji}</span>
+            <div class="task-content" tabindex="0" role="button" aria-label="Edit ${escapeHtml(task.title)}">
+              <h3 class="task-name">${escapeHtml(task.title)}</h3>
+              ${task.description ? `<p class="task-description">${escapeHtml(task.description)}</p>` : ""}
+            </div>
+            <div class="task-actions">
+              <select class="task-status" data-action="status" aria-label="Change status for ${escapeHtml(task.title)}" title="Change status">
+                <option value="todo" ${task.status === "todo" ? "selected" : ""}>To do</option>
+                <option value="progress" ${task.status === "progress" ? "selected" : ""}>In progress</option>
+                <option value="completed" ${task.status === "completed" ? "selected" : ""}>Completed</option>
+                <option value="wont-do" ${task.status === "wont-do" ? "selected" : ""}>Won’t do</option>
+              </select>
+              <button class="icon-button" type="button" data-action="edit" aria-label="Edit ${escapeHtml(task.title)}" title="Edit task">
+                <img src="resources/Edit_duotone.svg" alt="" />
+              </button>
+              <button class="icon-button" type="button" data-action="delete" aria-label="Delete ${escapeHtml(task.title)}" title="Delete task">
+                <img src="resources/Trash.svg" alt="" />
+              </button>
+            </div>
+          </article>`;
+      }
+
+      function renderTasks() {
+        const todoTasks = tasks.filter((task) => task.status === "todo");
+        const todoSection = document.querySelector("#todo-section");
+        todoSection.innerHTML = todoTasks.length
+          ? todoTasks.map(taskMarkup).join("")
+          : '<p class="empty-state">No tasks to do.</p>';
+
+        document.querySelectorAll(".status-section").forEach((section) => {
+          const status = section.dataset.status;
+          const sectionTasks = tasks.filter((task) => task.status === status);
+          const container = section.querySelector(".section-tasks");
+          container.innerHTML = sectionTasks.length
+            ? sectionTasks.map(taskMarkup).join("")
+            : '<p class="empty-state">No tasks here yet.</p>';
+        });
+      }
+
+      function expandStatus(status) {
+        if (status === "todo") return;
+        const section = document.querySelector(`.status-section[data-status="${status}"]`);
+        section.querySelector(".status-heading").setAttribute("aria-expanded", "true");
+        section.querySelector(".section-tasks").hidden = false;
+      }
+
+      function openTaskDialog(task) {
+        editingTaskId = task ? task.id : null;
+        document.querySelector("#dialog-title").textContent = task ? "Edit task" : "Add new task";
+        document.querySelector("#delete-task").hidden = !task;
+        titleInput.value = task ? task.title : "";
+        descriptionInput.value = task ? task.description : "";
+        statusInput.value = task ? task.status : "todo";
+        taskDialog.showModal();
+        titleInput.focus();
+      }
+
+      document.querySelector("#add-task").addEventListener("click", () => openTaskDialog());
+      document.querySelector("#close-dialog").addEventListener("click", () => taskDialog.close());
+      document.querySelector("#cancel-dialog").addEventListener("click", () => taskDialog.close());
+      document.querySelector("#delete-task").addEventListener("click", () => {
+        if (editingTaskId === null) return;
+        tasks = tasks.filter((task) => task.id !== editingTaskId);
+        renderTasks();
+        taskDialog.close();
+      });
+
+      taskForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const taskDetails = {
+          title: titleInput.value.trim(),
+          description: descriptionInput.value.trim(),
+          status: statusInput.value,
+        };
+        if (!taskDetails.title) {
+          titleInput.focus();
+          return;
+        }
+
+        if (editingTaskId === null) {
+          tasks.push({ id: nextTaskId++, ...taskDetails });
+        } else {
+          tasks = tasks.map((task) =>
+            task.id === editingTaskId ? { ...task, ...taskDetails } : task
+          );
+        }
+        renderTasks();
+        expandStatus(taskDetails.status);
+        taskDialog.close();
+      });
+
+      boardList.addEventListener("click", (event) => {
+        const target = event.target;
+        const heading = target.closest(".status-heading");
+        if (heading) {
+          const expanded = heading.getAttribute("aria-expanded") === "true";
+          heading.setAttribute("aria-expanded", String(!expanded));
+          heading.nextElementSibling.hidden = expanded;
+          return;
+        }
+
+        const action = target.closest("[data-action]");
+        if (!action) {
+          const taskContent = target.closest(".task-content");
+          if (taskContent) {
+            const taskId = Number(taskContent.closest("[data-task-id]").dataset.taskId);
+            openTaskDialog(tasks.find((item) => item.id === taskId));
+          }
+          return;
+        }
+        const card = action.closest("[data-task-id]");
+        const taskId = Number(card.dataset.taskId);
+        const task = tasks.find((item) => item.id === taskId);
+
+        if (action.dataset.action === "edit") openTaskDialog(task);
+        if (action.dataset.action === "delete") {
+          tasks = tasks.filter((item) => item.id !== taskId);
+          renderTasks();
+        }
+      });
+
+      boardList.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        const taskContent = event.target.closest(".task-content");
+        if (!taskContent) return;
+        event.preventDefault();
+        const taskId = Number(taskContent.closest("[data-task-id]").dataset.taskId);
+        openTaskDialog(tasks.find((item) => item.id === taskId));
+      });
+
+      boardList.addEventListener("change", (event) => {
+        const select = event.target.closest('[data-action="status"]');
+        if (!select) return;
+        const taskId = Number(select.closest("[data-task-id]").dataset.taskId);
+        tasks = tasks.map((task) =>
+          task.id === taskId ? { ...task, status: select.value } : task
+        );
+        renderTasks();
+        expandStatus(select.value);
+      });
+
+      document.querySelector("#edit-board-title").addEventListener("click", () => {
+        const title = document.querySelector("#board-title");
+        const updatedTitle = window.prompt("Enter a board title", title.textContent);
+        if (updatedTitle && updatedTitle.trim()) title.textContent = updatedTitle.trim();
+      });
+
+      renderTasks();
+    </script>
+  </body>
+</html>
